@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Зөрчлийн Хууль: Шийтгэл Оногдуулах - Quiz</title>
+    <style>
+        :root {
+            --police-blue: #003366;
+            --neon-blue: #00f2fe;
+            --police-red: #ff4757;
+            --gold: #f1c40f;
+            --glass: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            margin: 0; background: #0a0a12; color: white;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            display: flex; justify-content: center; align-items: center; min-height: 100vh;
+        }
+
+        #quiz-container {
+            width: 90%; max-width: 500px; background: var(--glass);
+            backdrop-filter: blur(15px); padding: 30px; border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 0 30px rgba(0, 242, 254, 0.2);
+            text-align: center;
+        }
+
+        .header { font-size: 14px; color: var(--neon-blue); letter-spacing: 2px; margin-bottom: 20px; text-transform: uppercase; }
+
+        #question-text { font-size: 20px; margin-bottom: 30px; font-weight: bold; min-height: 60px; line-height: 1.4; }
+
+        .options-grid { display: grid; grid-template-columns: 1fr; gap: 15px; }
+
+        .option-btn {
+            background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 15px; border-radius: 12px; color: white; cursor: pointer;
+            font-size: 16px; transition: 0.3s; text-align: left;
+        }
+
+        .option-btn:hover { background: rgba(0, 242, 254, 0.1); border-color: var(--neon-blue); }
+
+        .correct { background: #2ed573 !important; border-color: #2ed573 !important; color: black; font-weight: bold; }
+        .wrong { background: #ff4757 !important; border-color: #ff4757 !important; color: white; }
+
+        #timer { font-size: 24px; color: var(--gold); margin-bottom: 10px; font-weight: bold; }
+
+        .footer { margin-top: 30px; display: flex; justify-content: space-between; font-size: 12px; color: #888; }
+
+        #result-screen { display: none; }
+        .score-box { font-size: 48px; color: var(--neon-blue); margin: 20px 0; }
+
+        button#next-btn {
+            margin-top: 20px; padding: 12px 30px; border-radius: 50px;
+            background: var(--neon-blue); border: none; color: black; font-weight: bold; cursor: pointer; display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <div id="game-ui">
+        <div class="header">Шийтгэл оногдуулах ажиллагаа</div>
+        <div id="timer">20</div>
+        <div id="question-text">Асуулт ачаалж байна...</div>
+        <div class="options-grid" id="options">
+            </div>
+        <button id="next-btn" onclick="nextQuestion()">Дараагийн асуулт</button>
+        <div class="footer">
+            <span>Асуулт: <span id="q-num">1</span>/20</span>
+            <span>Оноо: <span id="score">0</span></span>
+        </div>
+    </div>
+
+    <div id="result-screen">
+        <div class="header">Ажиллагаа дууслаа</div>
+        <div class="score-box" id="final-score">0</div>
+        <div id="feedback-text"></div>
+        <button onclick="location.reload()" style="background: var(--gold); margin-top: 20px;" class="option-btn">Дахин эхлэх</button>
+    </div>
+</div>
+
+<script>
+    const quizData = [
+        { q: "Зөрчил үйлдсэн хүнийг 7-30 хоног саатуулах шийтгэлийг юу гэх вэ?", a: ["Торгох", "Баривчлах", "Эрх хасах", "Албадан ажил"], c: 1 },
+        { q: "Торгох шийтгэлийн 1 нэгж хэдэн төгрөгтэй тэнцүү вэ?", a: ["500₮", "2000₮", "1000₮", "5000₮"], c: 2 },
+        { q: "Эрх хасах шийтгэлийг ямар хугацаагаар оногдуулдаг вэ?", a: ["3 сараас 2 жил", "1 сараас 1 жил", "6 сараас 3 жил", "5 жил хүртэл"], c: 0 },
+        { q: "Торгох шийтгэлийг дээд тал нь ямар хугацаанд хэсэгчлэн төлүүлэхээр шийдвэрлэж болох вэ?", a: ["6 сар", "1 жил", "2 жил", "3 сар"], c: 1 },
+        { q: "Шийтгэл оногдуулах шийдвэр ямар хэлбэртэй байх вэ?", a: ["Тэмдэглэл", "Албан бичиг", "Шийтгэлийн хуудас", "Магадлал"], c: 2 },
+        { q: "Шийтгэлийн хуудсыг хэдэн ажлын өдрийн дотор биечлэн танилцуулах эсвэл хүргүүлэх вэ?", a: ["1 өдөр", "3 өдөр", "5 өдөр", "7 өдөр"], c: 1 },
+        { q: "Эрх бүхий албан тушаалтны шийдвэрийг хэдэн хоногийн дотор сайн дураараа биелүүлэх үүрэгтэй вэ?", a: ["10 хоног", "15 хоног", "30 хоног", "14 хоног"], c: 1 },
+        { q: "55-аас дээш насны эмэгтэй хүнд ямар шийтгэлийг оногдуулахгүй вэ?", a: ["Торгох", "Эрх хасах", "Нийтэд тустай ажил хийлгэх", "Баривчлах"], c: 2 },
+        { q: "Хуулийн этгээдийг торгох шийтгэлийн дээд хэмжээ хэдэн нэгж вэ?", a: ["10,000", "50,000", "100,000", "200,000"], c: 3 },
+        { q: "Албадлагын арга хэмжээ авах хүсэлтийг шүүхэд хэдэн цагийн дотор гаргах вэ?", a: ["12 цаг", "24 цаг", "48 цаг", "72 цаг"], c: 1 },
+        { q: "Шүүх албадлагын арга хэмжээ авах хүсэлтийг хэдэн өдрийн дотор шийдвэрлэх вэ?", a: ["2 өдөр", "3 өдөр", "7 өдөр", "Тэр даруй"], c: 0 },
+        { q: "Нийтэд тустай ажил хийлгэх шийтгэлийг хэдэн насны эрэгтэй хүнд оногдуулахгүй вэ?", a: ["50", "55", "60", "65"], c: 2 },
+        { q: "Торгох шийтгэлийн доод хэмжээ хүнд хэдэн нэгж вэ?", a: ["5", "10", "20", "50"], c: 1 },
+        { q: "Албадан эмчилгээнд хамруулахын тулд юу заавал бүрдсэн байх ёстой вэ?", a: ["Гэрчийн мэдүүлэг", "Эмнэлгийн дүгнэлт", "Ар гэрийн зөвшөөрөл", "Прокурорын зөвшөөрөл"], c: 1 },
+        { q: "Хөрөнгийн шилжилт хөдөлгөөнийг хязгаарлах шийдвэрийг хэн хэрэгжүүлэх вэ?", a: ["Цагдаа", "Шүүх", "Бүртгэлийн байгууллага", "Банк"], c: 2 },
+        { q: "Нийтэд тустай ажил хийлгэх шийтгэлийг хэнд оногдуулахгүй вэ?", a: ["Оюутан", "Хөдөлмөрийн чадвараа бүрэн алдсан хүн", "Ажилгүй хүн", "Төрийн албан хаагч"], c: 1 },
+        { q: "Шийтгэлийн хуудасны маягтыг хаанаас баталдаг вэ?", a: ["Шүүх", "ЦЕГ", "Засгийн газар", "ХЗДХЯ"], c: 2 },
+        { q: "Зөрчил үйлдсэн хуулийн этгээд нэгтгэгдсэн бол шийтгэлийг хэн хүлээх вэ?", a: ["Татан буугдсан этгээд", "Нэгтгэж авсан хуулийн этгээд", "Үүсгэн байгуулагч", "Хувьцаа эзэмшигч"], c: 1 },
+        { q: "Торгох шийтгэлийг хөнгөрүүлэх, нэмэгдүүлэх үндэслэл ЗТХ-ийн хэддүгээр зүйлд заасан бэ?", a: ["3.1", "3.3", "3.5", "3.8"], c: 2 },
+        { q: "Шийтгэл оногдуулсан шийдвэрийг хүчингүй болгох үндэслэлтэй гэж үзвэл прокурор хаана дүгнэлт хүргүүлэх вэ?", a: ["Дээд шатны прокурорт", "Эрх бүхий албан тушаалтанд", "Шүүхэд", "Цагдаагийн газарт"], c: 2 }
+    ];
+
+    let currentQ = 0;
+    let score = 0;
+    let timer;
+    let timeLeft = 20;
+
+    function initQuiz() {
+        showQuestion();
+    }
+
+    function showQuestion() {
+        clearInterval(timer);
+        timeLeft = 20;
+        document.getElementById('timer').innerText = timeLeft;
+        document.getElementById('next-btn').style.display = 'none';
+        
+        const q = quizData[currentQ];
+        document.getElementById('q-num').innerText = currentQ + 1;
+        document.getElementById('question-text').innerText = q.q;
+        
+        const optionsDiv = document.getElementById('options');
+        optionsDiv.innerHTML = '';
+        
+        q.a.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(index);
+            optionsDiv.appendChild(btn);
+        });
+
+        timer = setInterval(() => {
+            timeLeft--;
+            document.getElementById('timer').innerText = timeLeft;
+            if(timeLeft <= 0) {
+                checkAnswer(-1); // Timeout
+            }
+        }, 1000);
+    }
+
+    function checkAnswer(idx) {
+        clearInterval(timer);
+        const q = quizData[currentQ];
+        const btns = document.getElementsByClassName('option-btn');
+        
+        for(let i=0; i<btns.length; i++) {
+            btns[i].disabled = true;
+            if(i === q.c) btns[i].classList.add('correct');
+        }
+
+        if(idx === q.c) {
+            score += (10 * timeLeft); // Хурдан хариулбал илүү оноо
+            document.getElementById('score').innerText = score;
+        } else if(idx !== -1) {
+            btns[idx].classList.add('wrong');
+        }
+
+        document.getElementById('next-btn').style.display = 'block';
+    }
+
+    function nextQuestion() {
+        currentQ++;
+        if(currentQ < quizData.length) {
+            showQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    function showResult() {
+        document.getElementById('game-ui').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+        document.getElementById('final-score').innerText = score;
+        
+        let feedback = "";
+        if(score > 3000) feedback = "Маш сайн! Та хуулиа маш сайн мэддэг мөрдөгч байна.";
+        else if(score > 1500) feedback = "Гайгүй шүү. Дахиад жаахан унших хэрэгтэй.";
+        else feedback = "Хуулиа дахин нягталж уншина уу, он жав минь!";
+        
+        document.getElementById('feedback-text').innerText = feedback;
+    }
+
+    initQuiz();
+</script>
+
+</body>
+</html>
